@@ -132,6 +132,16 @@ export default function Home() {
               Password
               <input name="password" required type="password" />
             </label>
+            <label>
+              Authenticator code (staging)
+              <input
+                name="otp"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="[0-9]{6}"
+                maxLength={6}
+              />
+            </label>
             <button>Sign in</button>
           </form>
         ) : (

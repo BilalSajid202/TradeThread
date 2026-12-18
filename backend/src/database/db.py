@@ -1,15 +1,10 @@
-import os
 from pathlib import Path
 
 from sqlalchemy import create_engine, text
 
-stage = os.getenv("STAGE", "local")
-if stage not in {"local", "test", "staging"}:
-    raise RuntimeError("Live use disabled")
-url = os.environ.get("DATABASE_URL", "sqlite:///synthetic.db")
-if stage == "staging" and not url.startswith("postgresql+psycopg://"):
-    raise RuntimeError("Staging requires PostgreSQL")
-engine = create_engine(url)
+from ..core.config import accounts, hosted, url
+
+engine = create_engine(url, hide_parameters=True, pool_pre_ping=hosted)
 
 
 def run(db, sql, **params):
@@ -30,6 +25,31 @@ def migrate():
                 if statement.strip():
                     run(db, statement)
             run(db, "INSERT INTO migrations VALUES (:name)", name=path.name)
+        if hosted:
+            for member, account in accounts.items():
+                run(
+                    db,
+                    "INSERT INTO tenants VALUES (:t) ON CONFLICT DO NOTHING",
+                    t=account["tenant"],
+                )
+                run(
+                    db,
+                    "INSERT INTO staff(id,tenant,role) VALUES (:id,:t,:role) ON CONFLICT DO NOTHING",
+                    id=member,
+                    t=account["tenant"],
+                    role=account["role"],
+                )
+                if not run(
+                    db,
+                    "SELECT 1 FROM staff WHERE id=:id AND tenant=:t AND role=:role",
+                    id=member,
+                    t=account["tenant"],
+                    role=account["role"],
+                ).first():
+                    raise RuntimeError(
+                        "Identity mismatch. Reconcile staff grants before deployment"
+                    )
+            return
         for tenant in ("sialkot", "other"):
             run(db, "INSERT INTO tenants VALUES (:t) ON CONFLICT DO NOTHING", t=tenant)
             for name, role in {

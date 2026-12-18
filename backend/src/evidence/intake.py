@@ -7,7 +7,8 @@ from fastapi import HTTPException
 
 from worker.extract import extract, patterns, proposals
 
-from ..database.db import run, stage
+from ..core.config import hosted
+from ..database.db import run
 
 
 def check(value, detail):
@@ -29,7 +30,7 @@ def intake(db, actor, oid, action, b, state, at):
     key = str(uuid4())
     params = dict(**actor, oid=oid, at=at, key=key)
     if action == "imports":
-        check(stage != "staging", "Unscanned file imports disabled on staging")
+        check(not hosted, "Unscanned file imports disabled on staging")
         raw = base64.b64decode(b["file"], validate=True)
         sha = hashlib.sha256(raw).hexdigest()
         if any(s["hash"] == sha for s in state["sources"]):
