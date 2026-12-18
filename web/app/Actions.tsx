@@ -1,4 +1,5 @@
 ﻿'use client'
+import {Trade} from './Trade'
 import {Commercial} from './Commercial'
 import type {Order} from './page'
 import {useState} from 'react'
@@ -46,6 +47,7 @@ export function Actions({order,role,save}:{order:Workspace,role:string,save:(act
  {form('Supplier check','supplier-checks',[...stock,'minimum','cost','lead','expires','evidence',['confirmed',['no','yes']]])}
  {form('Stock movement','reservations',[...stock,['kind',['reserve','release','fulfil']]])}
  </>}
+ <Trade role={role} order={order} form={form}/>
  <Commercial role={role} order={order} form={form}/>
  </div>
 }

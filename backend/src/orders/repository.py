@@ -2,6 +2,7 @@ import json
 
 from ..core.common import require
 from ..database.db import run
+from ..trade.rules import checklist
 
 
 def workspace(db, actor, oid):
@@ -12,4 +13,7 @@ def workspace(db, actor, oid):
         oid=oid,
     ).first()
     require(row, "Record unavailable", 404)
-    return dict(id=oid, version=row.version, **json.loads(row.payload))
+    state = json.loads(row.payload)
+    if state.get("agreement"):
+        state["checklist"] = checklist(db, actor, state)
+    return dict(id=oid, version=row.version, **state)

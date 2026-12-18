@@ -11,10 +11,13 @@ from ..database.db import engine, run
 from ..evidence.intake import attach, intake
 from ..pricing.quotes import invalidate, permissions, process
 from ..procurement.stock import supply
+from ..trade import rules
 from .repository import workspace
 
 
 def apply(db, actor, oid, action, body, state):
+    if action in rules.permissions:
+        return rules.process(db, actor, oid, action, body, state)
     invalidate(state, action)
     if action not in {
         "submit",
@@ -111,6 +114,7 @@ def execute(db, actor, resource, action, body, key):
     state = {} if not resource else workspace(db, actor, oid)
     version = state.pop("version", 0)
     state.pop("id", None)
+    state.pop("checklist", None)
     require(
         body.get("version") == version, "Stale revision. Reload before saving.", 409
     )
@@ -140,7 +144,7 @@ def execute(db, actor, resource, action, body, key):
         event=uid(),
     )
     audit(db, actor, action, oid, "saved")
-    result = dict(id=oid, version=version + 1, **state)
+    result = workspace(db, actor, oid)
     run(
         db,
         "INSERT INTO retries VALUES (:tenant,:id,:key,:signature,:result)",

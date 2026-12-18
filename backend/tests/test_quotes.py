@@ -43,9 +43,11 @@ def scenario():
     path = "orders/" + oid + "/"
     version = 1
 
-    def save(name, action, **data):
+    def save(staff_name, action, **data):
         nonlocal version
-        result = post(client("sialkot-" + name), path + action, version=version, **data)
+        result = post(
+            client("sialkot-" + staff_name), path + action, version=version, **data
+        )
         assert result.status_code == 200, result.text
         version += 1
         return result.json()

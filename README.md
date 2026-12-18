@@ -48,3 +48,7 @@ Use sialkot-noor for procurement. Local imports accept synthetic PDF, PNG, JPEG,
 ## Synthetic quote walkthrough
 
 Use separate browser profiles or sign out between roles. Local accounts share the demo password. Sales (sialkot-sara) creates an enquiry with "1000 pieces" and confirms the quantity. Procurement (sialkot-noor) verifies 1,000 pieces at PKR 800. The reviewer (sialkot-hina) records fictional classification evidence. Finance (sialkot-farah) enters PKR 40,000 packaging, 56,000 freight and explained zeros elsewhere. Enter 20 percent margin and 280 PKR per USD. Choose FCA Karachi and record the scenario assumptions. Sales submits the USD 4,000.00 result. A manager (sialkot-mina) checks both draft PDFs and reviews the hash. Sales can simulate issue and compare the buyer PO. Use the exact decimal format 4000.00 for comparison. No document leaves the application.
+
+## Route review
+
+After simulated acceptance, sialkot-zain previews an obligation against matching SKU, mode, named place and term. Use fictional references and ISO dates. A different reviewer (sialkot-hina) publishes the preview. Documentation links an existing source to the certificate and the reviewer verifies it. The validity check uses the later of today and the required date. Questions use exact reviewed wording only. Unknown or conflicting answers are routed to a reviewer. Source search does not execute file instructions. No live clearance is provided.
