@@ -18,6 +18,7 @@ py -3.12 -m venv .venv
 In a second terminal run
 
 ```powershell
+npm.cmd ci --prefix worker
 npm.cmd ci --prefix web
 npm.cmd run dev --prefix web
 ```
@@ -43,7 +44,7 @@ The application uses Next.js, TypeScript, FastAPI and SQLAlchemy. Local SQLite a
 - backend/tests contains isolated fixtures and API acceptance checks.
 - web/app contains the Next.js workspace. web/smoke.spec.ts exercises two independent browser sessions.
 
-Use sialkot-noor for procurement. Local imports accept synthetic PDF, PNG, JPEG, EML and XLSX. Tesseract must be on PATH for OCR. Without it, transcribe images through Manual field. Scanned PDF support currently reads the first embedded image on a textless page. File processing runs inline. Unscanned uploads are disabled on staging. Do not use untrusted files. AI, external sends and live operations remain disabled.
+Use sialkot-noor for procurement. Local imports accept synthetic PDF, PNG, JPEG, EML and XLSX. The [offline OCR worker](worker/README.md) reads image files and scanned PDF pages. Manual transcription remains available. Hosted imports require a working scanner. AI, external sends and live operations remain disabled.
 
 ## Synthetic quote walkthrough
 
@@ -77,3 +78,4 @@ Sales adds a line per SKU, including specification, positive whole units and the
 Review classification and publish route evidence for every SKU. Match each purchase order quantity, unit and USD line total. A discrepancy preserves the offer and prevents any reservation. Acceptance reserves all matched lots in one transaction. An accepted order is immutable. New requests are held for review.
 
 For shipments, enter the invoiced quantity for each SKU and the contents, dimensions and weights of each carton. Zero omits a product from that shipment. Mixed cartons count once. Split invoices allocate rounding remainders on the final shipment per SKU. Quantities remain in the approved units. The system never converts units implicitly.
+

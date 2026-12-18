@@ -11,7 +11,14 @@ export type Order = {
   stage: string;
   version: number;
   note: string;
-  sources: { id: string; text: string; hash: string; author: string }[];
+  sources: {
+    manual?: boolean;
+    boxes?: unknown[];
+    id: string;
+    text: string;
+    hash: string;
+    author: string;
+  }[];
 };
 async function api(path: string, body?: object, key = crypto.randomUUID()) {
   const response = await fetch(
@@ -297,7 +304,15 @@ export default function Home() {
                   <h3>Source evidence</h3>
                   {current.sources.map((s) => (
                     <blockquote key={s.id}>
-                      {s.text}
+                      {s.manual
+                        ? "No readable text · Transcribe this source using Manual field."
+                        : s.text}
+                      {!!s.boxes?.length && (
+                        <small>
+                          OCR · {s.boxes.length} words · Review against the
+                          original
+                        </small>
+                      )}
                       <small>
                         {s.author} · SHA-256 {s.hash}
                       </small>

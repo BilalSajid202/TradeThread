@@ -2,43 +2,48 @@ import re
 from email import policy
 from email.parser import BytesParser
 from io import BytesIO
+from threading import Lock
 from zipfile import ZipFile
 
-import pytesseract
+import pypdfium2 as pdfium
 from openpyxl import load_workbook
 from PIL import Image
-from pypdf import PdfReader
+
+from .runtime import LIMIT, ocr
+
+pdf_lock = Lock()
 
 
-def ocr(image):
-    if image.width * image.height > 25_000_000:
-        raise ValueError("Image too large")
-    try:
-        data = pytesseract.image_to_data(
-            image, output_type=pytesseract.Output.DICT, timeout=25
-        )
-    except (OSError, RuntimeError):
-        return "", []
-    boxes = [
-        (word, data["left"][i], data["top"][i], data["width"][i], data["height"][i])
-        for i, word in enumerate(data["text"])
-        if word.strip()
-    ]
-    return " ".join(b[0] for b in boxes), boxes
+def pdf_page(raw, index):
+    # PDFium access must be serialized, including closing native resources.
+    with pdf_lock, pdfium.PdfDocument(raw) as doc:
+        if not 1 <= len(doc) <= 50:
+            raise ValueError("Expected 1–50 pages")
+        page = doc[index]
+        text = page.get_textpage().get_text_bounded()
+        if text.strip():
+            return len(doc), text, None
+        w, h = page.get_size()
+        if min(w, h) <= 0 or max(w, h) > 20000:
+            raise ValueError("Invalid page bounds")
+        scale = min(3, (LIMIT / (w * h)) ** 0.5 * 0.99)
+        bitmap = page.render(scale=scale)
+        return len(doc), "", bitmap.to_pil().copy()
 
 
 def extract(raw, ext):
     stream = BytesIO(raw)
     if ext == "pdf":
-        doc = PdfReader(stream)
-        if len(doc.pages) > 50:
-            raise ValueError("PDF exceeds 50 pages")
-        for n, page in enumerate(doc.pages, 1):
-            text = page.extract_text()
+        index = 0
+        while True:
+            pages, text, image = pdf_page(raw, index)
             boxes = []
-            if not text.strip() and page.images:
-                text, boxes = ocr(page.images[0].image)
-            yield f"page {n}", text, boxes
+            if image is not None:
+                text, boxes = ocr(image)
+            index += 1
+            yield f"page {index}", text, boxes
+            if index == pages:
+                break
     elif ext in {"png", "jpeg", "jpg"}:
         image = Image.open(stream, formats=["PNG" if ext == "png" else "JPEG"])
         yield "image", *ocr(image)

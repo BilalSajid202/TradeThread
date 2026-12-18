@@ -6,6 +6,7 @@ from uuid import uuid4
 from fastapi import HTTPException
 
 from worker.extract import extract, patterns, proposals
+from worker.scan import scan
 
 from ..core.config import hosted
 from ..database.db import run
@@ -30,14 +31,21 @@ def intake(db, actor, oid, action, b, state, at):
     key = str(uuid4())
     params = dict(**actor, oid=oid, at=at, key=key)
     if action == "imports":
-        check(not hosted, "Unscanned file imports disabled on staging")
         raw = base64.b64decode(b["file"], validate=True)
         sha = hashlib.sha256(raw).hexdigest()
         if any(s["hash"] == sha for s in state["sources"]):
             raise HTTPException(409, "Duplicate source")
+        if hosted:
+            scan(raw)
         ext = b["name"].lower().split(".")[-1]
         try:
-            fragments = list(extract(raw, ext))
+            fragments = []
+            length = 0
+            for fragment in extract(raw, ext):
+                length += len(fragment[1])
+                if length > 500000 or len(fragments) >= 5000:
+                    raise ValueError("Too much extracted text")
+                fragments.append(fragment)
         except Exception as exc:
             raise HTTPException(422, "Invalid or unsupported file") from exc
         run(
