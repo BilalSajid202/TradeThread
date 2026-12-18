@@ -4,7 +4,11 @@ A synthetic export operations workspace for testing how buyer changes affect an 
 
 Open discovery/index.html in a browser to try the 1,000 → 1,200 training ball amendment without installing dependencies.
 
-## Run the workspace
+## Local staging
+
+The [Windows staging guide](infra/README.md) covers the HTTPS deployment on [127.0.0.1:9443](https://127.0.0.1:9443) with PostgreSQL, MFA and offline OCR. Use a private terminal in this repository and run `.venv\Scripts\python.exe -m infra.access sialkot-sara` to see the synthetic sales login and setup key. The local self-signed certificate is not installed in your trust store. Do not share enrollment output.
+
+## Run the development workspace
 
 Use Python 3.12 and Node 22. From the repository root in PowerShell run
 

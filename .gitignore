@@ -10,3 +10,10 @@ playwright-report/
 .pytest_cache/
 .ruff_cache/
 next-env.d.ts
+
+# Private staging materials and isolated static builds
+.staging/
+.stage-build/
+web/out/
+*.pem
+*.key
