@@ -1,0 +1,1 @@
+firm_code,case_code,cohort,date,lane,complexity,shipment_count,step,owner,system,handoff,active_minutes,wait_minutes,revisions,reentries,mismatches,delivery_changes,reissues,collection_followups,first_pass,escaped_error,traceable,due_basis_or_task,end_to_end,source_found,stale_detected,next_action_known,exceptions

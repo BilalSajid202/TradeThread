@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TradeThread · Amendment review</title>
+<style>
+body{margin:0;background:#f4f6f6;color:#153237;font:16px/1.5 system-ui}header{background:#10383b;color:white;padding:18px 6%;display:flex;justify-content:space-between}main{max-width:960px;margin:5vh auto;padding:0 4%}section{border:1px solid #d7dede;background:white;border-radius:12px;padding:22px;margin:18px 0}h1,h2{margin:0}h2{font-size:19px}small{color:#52656b}input,select,button{padding:9px;font:inherit;border:1px solid #93a7aa;border-radius:6px;max-width:100%;box-sizing:border-box}input{width:130px}button{background:#006860;color:white;cursor:pointer}table{width:100%;text-align:left}td,th{padding:9px 0;border-bottom:1px solid #e3eaea}#status{color:#923905}li{margin:10px 0}@media(max-width:550px){body{font-size:14px}section{padding:12px}input{width:90px}}
+</style>
+<header><strong>TradeThread</strong> Synthetic demo</header>
+<main><small>TT-001 / Training balls · Karachi → Dubai</small><h1>Review amendment</h1>
+<section><h2>Buyer message · M-02</h2><p>“Please increase to 1,200 pieces and ship by air.”</p>
+<small>S-01 · Supplier verified 1,000 pieces. Each carton holds 20.</small></section>
+<section><table><tr><th>Field</th><th>Approved Q-01</th><th>What if?</th></tr>
+<tr><td>Pieces</td><td>1,000</td><td><input aria-label="Requested pieces" type="number" min="1" value="1200" id="qty"></td></tr>
+<tr><td>Freight</td><td>Sea</td><td><select aria-label="Requested freight" id="mode"><option>Air</option><option>Sea</option></select></td></tr>
+<tr><td>Cartons</td><td>50</td><td id="packs"></td></tr></table>
+<div aria-live="polite"><h2 id="status"></h2><ol id="tasks"></ol></div>
+<button id="draft">Draft clarification</button><p id="copy" role="status"></p></section>
+<section><h2>Buyer withdrew the request?</h2><p>Simulate a withdrawal with a fictional evidence reference. Refresh to reset.</p>
+<form><input required pattern=".*\S.*" aria-label="Evidence reference" placeholder="e.g. M-03"> <button>Record withdrawal</button></form><p id="history" role="status"></p></section></main>
+<script src="impact.js"></script><script>
+const el = id => document.getElementById(id)
+function review(){
+  el('tasks').replaceChildren()
+  el('copy').textContent = el('packs').textContent = ''
+  el('draft').disabled = true
+  try {
+    const {cartons,holds} = impact(el('qty').valueAsNumber,el('mode').value)
+    el('packs').textContent = cartons + ' (' + (cartons>50?'+':'') + (cartons-50) + ')'
+    el('status').textContent = holds.length ? 'Revised quote and shipment blocked' : 'Matches Q-01 · verify withdrawal before closing'
+    for(const [owner,detail] of holds){
+      const item = document.createElement('li')
+      item.textContent = owner + ' — ' + detail
+      el('tasks').append(item)
+    }
+    el('draft').disabled = !holds.length
+  } catch(error){el('status').textContent = error.message}
+}
+el('qty').oninput = el('mode').onchange = review
+el('draft').onclick = () => el('copy').textContent = 'Draft awaiting approval · Please confirm ' + el('qty').value + ' pieces by ' + el('mode').value.toLowerCase() + ' and your required delivery date. Availability and pricing remain under review.'
+document.querySelector('form').onsubmit = event => {
+  event.preventDefault()
+  el('history').textContent = 'M-02 withdrawn per ' + event.target.elements[0].value + '. Q-01 preserved.'
+  event.target.hidden = true
+  el('qty').value = 1000
+  el('mode').value = 'Sea'
+  el('qty').disabled = el('mode').disabled = true
+  review()
+  el('status').textContent = 'Amendment closed'
+}
+review()
+</script></html>
