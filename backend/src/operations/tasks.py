@@ -10,6 +10,14 @@ def assess(state):
     def task(owner, reason, level=0, due=None):
         tasks.append({"owner": owner, "reason": reason, "level": level, "due": due})
 
+    case = state.get("amendment")
+    if case and case["canWithdraw"]:
+        if case["shortage"] is None:
+            task("Procurement", "Recheck available stock")
+        elif case["shortage"] > 0:
+            task("Procurement", f"Verify {case['shortage']} additional pieces")
+        if case["mode"] != case["originalMode"]:
+            task("Documentation", "Recheck freight and booking")
     if state.get("review"):
         task(state["review"]["owner"], state["review"]["reason"])
     rules = state.get("checklist", [])

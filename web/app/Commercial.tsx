@@ -1,9 +1,34 @@
 ﻿import type { PanelProps } from "./Actions";
 export function Commercial({ role, order: o, form }: PanelProps) {
   const q = o.quote;
+  const change = o.amendment;
   return (
     <>
       <h3>Commercial review</h3>
+      {change && (
+        <blockquote>
+          <strong>Buyer request · {change.source}</strong>
+          <p>
+            {change.original} → {change.requested} pieces ·{" "}
+            {change.originalMode} → {change.mode}
+          </p>
+          <p>
+            At 20 pieces per carton (demo assumption) ·{" "}
+            {Math.ceil(change.original / 20)} →{" "}
+            {Math.ceil(change.requested / 20)} cartons
+          </p>
+          <p>Shortage at request · {change.shortage ?? "Recheck supplier"}</p>
+          {change.termConflict && (
+            <p role="alert">Sea-only term incompatible with air</p>
+          )}
+          {role === "Sales" &&
+            change.canWithdraw &&
+            form("Record buyer withdrawal", "withdraw-request", [
+              ["source", [change.source]],
+              "evidence",
+            ])}
+        </blockquote>
+      )}
       <p>
         Classification ·{" "}
         {o.classification?.reviewed ? "Reviewed" : "Unresolved"}

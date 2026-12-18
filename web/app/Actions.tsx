@@ -48,8 +48,16 @@ export function Actions({
           onSubmit={async (e) => {
             e.preventDefault();
             const element = e.currentTarget;
-            if (element.dataset.started && element.dataset.started !== String(order.version)) {
-              if (!confirm("This order changed. Review the new version before submitting. Keep these inputs for the current version?")) return;
+            if (
+              element.dataset.started &&
+              element.dataset.started !== String(order.version)
+            ) {
+              if (
+                !confirm(
+                  "This order changed. Review the new version before submitting. Keep these inputs for the current version?",
+                )
+              )
+                return;
               element.dataset.started = String(order.version);
               return;
             }
@@ -206,4 +214,3 @@ export function Actions({
     </div>
   );
 }
-

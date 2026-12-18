@@ -100,7 +100,8 @@ def intake(db, actor, oid, action, b, state, at):
                 "proposal": item["id"],
             }
             item["confirmed"] = value
-        state["stage"] = "Reviewing"
+        if not state.get("agreement"):
+            state["stage"] = "Reviewing"
     elif action == "clarifications":
         unresolved = sorted(
             {p["field"] for p in state.get("proposals", []) if p["status"] == "pending"}

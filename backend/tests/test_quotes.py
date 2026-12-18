@@ -136,3 +136,20 @@ def accepted():
 
 def test_accept():
     accepted()
+
+
+def test_withdraw_quantity_and_mode_request():
+    _, save = scenario()
+    s = save("sara", "sources", source="Please increase to 1,200 pieces by air")
+    case = s["amendment"]
+    assert case["requested"] == 1200 and case["shortage"] == 200
+    assert case["mode"] == "Air" and s["quote"]["quantity"] == 1000
+    before = s["quote"]["hash"]
+    s = save(
+        "sara",
+        "withdraw-request",
+        source=case["source"],
+        evidence="Buyer confirms original terms",
+    )
+    assert s["quote"]["hash"] == before and not s["quote"].get("stale")
+    assert "amendment" not in s and s["withdrawals"][0]["request"] == case["source"]

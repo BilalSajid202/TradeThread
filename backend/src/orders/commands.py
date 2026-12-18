@@ -14,10 +14,17 @@ from ..logistics import bundles
 from ..pricing.quotes import invalidate, permissions, process
 from ..procurement.stock import supply
 from ..trade import rules
+from .amendments import compare, withdraw
 from .repository import workspace
 
 
 def apply(db, actor, oid, action, body, state):
+    if action == "withdraw-request":
+        allowed(db, actor, "edit")
+        return withdraw(db, actor, oid, body, state)
+    clean = not state.get("review") and not state.get("quote", {}).get("stale")
+    if state.get("amendment") and action not in {"clarifications", "question"}:
+        state["amendment"]["canWithdraw"] = False
     if action in settlement.actions:
         return settlement.process(db, actor, oid, action, body, state)
     if action in bundles.permissions:
@@ -102,6 +109,8 @@ def apply(db, actor, oid, action, body, state):
             {"id": source, "hash": sha, "text": content, "author": actor.id}
         )
         attach(state, state["sources"][-1])
+        if action == "sources":
+            compare(db, actor, state, source, clean)
 
 
 def execute(db, actor, resource, action, body, key):
