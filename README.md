@@ -62,3 +62,7 @@ Documentation can plan A with 600 invoiced and packed pieces and B with 400, usi
 Finance records a shipment invoice, adds a synthetic USD receipt and allocates it using the receipt ID. Reversing an allocation restores both the invoice balance and unapplied funds. Closure requires reconciled totals, full dispatch, current presentations and no outstanding disputes or unused funds. Refresh Overdue collections to display the current total and export the filtered CSV. Rule withdrawal creates a new edition and blocks releases until renewed review.
 
 See [recovery and pending launch evidence](infra/recovery.md). The current slice models a single product and USD agreement per order. Multi-line and mixed-SKU workflows, full regulatory validation, automated malware scanning, production authentication and live deployment are incomplete. Keep every example synthetic.
+
+## Shadow rehearsal
+
+The [training and reconciliation guide](infra/shadow.md) covers role handoffs and the read-only ledger comparator. Run `python -m pytest backend/tests/test_shadow.py -q` in the project environment to exercise ten synthetic splits, booking corrections and partial payments. Approved historical replays and written acceptance are pending.

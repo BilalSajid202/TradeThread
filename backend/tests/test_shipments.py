@@ -52,12 +52,17 @@ def test_t10_t11():
 
 def bundle(save, details):
     save("zain", "shipments", **details)
-    s = save("zain", "validate", shipment="A")
-    s = save("mina", "release", shipment="A", hash=s["shipments"]["A"]["hash"])
+    s = save("zain", "validate", shipment=details["shipment"])
+    s = save(
+        "mina",
+        "release",
+        shipment=details["shipment"],
+        hash=s["shipments"][details["shipment"]]["hash"],
+    )
     return save(
         "zain",
         "presentation",
-        shipment="A",
+        shipment=details["shipment"],
         recipient="Buyer",
         channel="Manual",
         presented="2030-01-05",
