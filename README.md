@@ -44,3 +44,7 @@ The application uses Next.js, TypeScript, FastAPI and SQLAlchemy. Local SQLite a
 - web/app contains the Next.js workspace. web/smoke.spec.ts exercises two independent browser sessions.
 
 Use sialkot-noor for procurement. Local imports accept synthetic PDF, PNG, JPEG, EML and XLSX. Tesseract must be on PATH for OCR. Without it, transcribe images through Manual field. Scanned PDF support currently reads the first embedded image on a textless page. File processing runs inline. Unscanned uploads are disabled on staging. Do not use untrusted files. AI, external sends and live operations remain disabled.
+
+## Synthetic quote walkthrough
+
+Use separate browser profiles or sign out between roles. Local accounts share the demo password. Sales (sialkot-sara) creates an enquiry with "1000 pieces" and confirms the quantity. Procurement (sialkot-noor) verifies 1,000 pieces at PKR 800. The reviewer (sialkot-hina) records fictional classification evidence. Finance (sialkot-farah) enters PKR 40,000 packaging, 56,000 freight and explained zeros elsewhere. Enter 20 percent margin and 280 PKR per USD. Choose FCA Karachi and record the scenario assumptions. Sales submits the USD 4,000.00 result. A manager (sialkot-mina) checks both draft PDFs and reviews the hash. Sales can simulate issue and compare the buyer PO. Use the exact decimal format 4000.00 for comparison. No document leaves the application.

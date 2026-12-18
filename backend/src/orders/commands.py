@@ -9,11 +9,24 @@ from ..auth.session import allowed, user
 from ..core.common import digest, now, require, uid
 from ..database.db import engine, run
 from ..evidence.intake import attach, intake
+from ..pricing.quotes import invalidate, permissions, process
 from ..procurement.stock import supply
 from .repository import workspace
 
 
 def apply(db, actor, oid, action, body, state):
+    invalidate(state, action)
+    if action not in {
+        "submit",
+        "scenarios",
+        "approve",
+        "issue",
+        "accept",
+        "clarifications",
+    }:
+        state.pop("candidate", None)
+    if action in permissions:
+        return process(db, actor, oid, action, body, state)
     if action in {
         "imports",
         "fields",
@@ -31,9 +44,6 @@ def apply(db, actor, oid, action, body, state):
         if action in {"reservations", "supplier-checks"}:
             return supply(db, actor, oid, action, body, state, now())
         return intake(db, actor, oid, action, body, state, now())
-    if action == "approve":
-        allowed(db, actor, "approve")
-        require(False, "No submitted approval", 409)
     allowed(db, actor, "edit")
     if action == "enquiries":
         buyer = body.get("buyer", "").strip()

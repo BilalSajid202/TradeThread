@@ -1,10 +1,12 @@
 ﻿'use client'
+import {Commercial} from './Commercial'
 import type {Order} from './page'
 import {useState} from 'react'
 
 type Proposal={id:string,field:string,value:string,source:string,status:string,conflict:boolean,ambiguous:boolean}
 type Workspace=Order & {proposals?:Proposal[],fields?:Record<string,{value:string}>,clarification?:{text:string},availability?:number}
 type Field=string | [string,string[]]
+export type PanelProps={role:string,order:Workspace & Record<string,any>,form:(title:string,action:string,fields:Field[])=>React.ReactNode}
 export function Actions({order,role,save}:{order:Workspace,role:string,save:(action:string,body:FormData)=>Promise<void>}){
  const [busy,setBusy]=useState(false)
  function form(title:string,action:string,fields:Field[],p?:Proposal){
@@ -44,5 +46,7 @@ export function Actions({order,role,save}:{order:Workspace,role:string,save:(act
  {form('Supplier check','supplier-checks',[...stock,'minimum','cost','lead','expires','evidence',['confirmed',['no','yes']]])}
  {form('Stock movement','reservations',[...stock,['kind',['reserve','release','fulfil']]])}
  </>}
+ <Commercial role={role} order={order} form={form}/>
  </div>
 }
+
