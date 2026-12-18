@@ -56,3 +56,9 @@ After simulated acceptance, sialkot-zain previews an obligation against matching
 ## Shipment rehearsal
 
 Documentation can plan A with 600 invoiced and packed pieces and B with 400, using capacity 20. Enter a booking, dates, total weights and recipient. Check each pack against the current certificates. A manager reviews the PDFs and simulates release. Record a fictional presentation, then amend the same shipment ID before dispatch. Recheck and approve again. Both hashes and the earlier PDF remain in the bundle history. All PDFs are marked synthetic. No external release is possible.
+
+## Finance and operations
+
+Finance records a shipment invoice, adds a synthetic USD receipt and allocates it using the receipt ID. Reversing an allocation restores both the invoice balance and unapplied funds. Closure requires reconciled totals, full dispatch, current presentations and no outstanding disputes or unused funds. Refresh Overdue collections to display the current total and export the filtered CSV. Rule withdrawal creates a new edition and blocks releases until renewed review.
+
+See [recovery and pending launch evidence](infra/recovery.md). The current slice models a single product and USD agreement per order. Multi-line and mixed-SKU workflows, full regulatory validation, automated malware scanning, production authentication and live deployment are incomplete. Keep every example synthetic.

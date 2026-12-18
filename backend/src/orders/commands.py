@@ -9,6 +9,7 @@ from ..auth.session import allowed, user
 from ..core.common import digest, now, require, uid
 from ..database.db import engine, run
 from ..evidence.intake import attach, intake
+from ..finance import settlement
 from ..logistics import bundles
 from ..pricing.quotes import invalidate, permissions, process
 from ..procurement.stock import supply
@@ -17,6 +18,8 @@ from .repository import workspace
 
 
 def apply(db, actor, oid, action, body, state):
+    if action in settlement.actions:
+        return settlement.process(db, actor, oid, action, body, state)
     if action in bundles.permissions:
         return bundles.process(db, actor, oid, action, body, state)
     if action in rules.permissions:
@@ -118,6 +121,7 @@ def execute(db, actor, resource, action, body, key):
     version = state.pop("version", 0)
     state.pop("id", None)
     state.pop("checklist", None)
+    state.pop("risk", None)
     require(
         body.get("version") == version, "Stale revision. Reload before saving.", 409
     )

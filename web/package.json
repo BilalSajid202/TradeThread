@@ -12,5 +12,8 @@
     "dev": "next dev --webpack -H 127.0.0.1",
     "build": "next build --webpack",
     "start": "next start -H 127.0.0.1"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.3"
   }
 }

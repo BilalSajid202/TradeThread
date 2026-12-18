@@ -95,6 +95,11 @@ def process(db, actor, oid, action, b, s):
         total = sum(i["packed"] for i in shipments.values() if i.get("dispatch"))
         s["stage"] = "Shipped" if total == q["quantity"] else "Part shipped"
         return
+    require(
+        not any(p["status"] == "pending" for p in s.get("proposals", [])),
+        "Review pending proposals",
+        409,
+    )
     rules = checklist(db, actor, s, item["departure"])
     require(
         rules and all(i["valid"] for i in rules), "Review route and certificates", 409

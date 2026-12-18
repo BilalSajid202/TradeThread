@@ -7,6 +7,8 @@ from ..database.db import run
 from ..documents.pdf import render
 
 permissions = {
+    "withdraw-rule": "classify",
+    "restore-rule": "classify",
     "preview-rule": "prepare",
     "publish-rule": "classify",
     "certificate": "prepare",
@@ -83,7 +85,31 @@ def process(db, actor, oid, action, b, s):
         return
     lane = scope(s)
     require(lane, "A confirmed agreement is required")
-    if action == "preview-rule":
+    if action in {"withdraw-rule", "restore-rule"}:
+        current = next(
+            (i for i in checklist(db, actor, s) if i["id"] == b["rule"]), None
+        )
+        require(
+            current and b["reason"].strip(),
+            "Select current edition and record a reason",
+        )
+        rule = current["rule"].copy()
+        rule.update(
+            previous=current["id"],
+            withdrawn=action == "withdraw-rule",
+            reason=b["reason"],
+            effective=now()[:10],
+        )
+        run(
+            db,
+            "INSERT INTO rule_editions VALUES (:tenant,:key,:scope,:id,:at,:payload)",
+            **actor,
+            key=uid(),
+            scope=lane,
+            at=now(),
+            payload=json.dumps(rule),
+        )
+    elif action == "preview-rule":
         keys = (
             "name",
             "jurisdiction",

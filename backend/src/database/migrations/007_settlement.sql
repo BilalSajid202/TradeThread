@@ -1,0 +1,1 @@
+﻿CREATE TABLE bank_evidence(tenant TEXT,id TEXT,order_id TEXT,creator TEXT,created TEXT,reference TEXT,amount TEXT,fee TEXT,PRIMARY KEY(tenant,id),UNIQUE(tenant,reference),FOREIGN KEY(tenant,order_id) REFERENCES orders);
