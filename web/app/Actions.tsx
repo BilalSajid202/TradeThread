@@ -1,4 +1,5 @@
 ﻿'use client'
+import {Shipments} from './Shipments'
 import {Trade} from './Trade'
 import {Commercial} from './Commercial'
 import type {Order} from './page'
@@ -48,6 +49,7 @@ export function Actions({order,role,save}:{order:Workspace,role:string,save:(act
  {form('Stock movement','reservations',[...stock,['kind',['reserve','release','fulfil']]])}
  </>}
  <Trade role={role} order={order} form={form}/>
+ <Shipments role={role} order={order} form={form}/>
  <Commercial role={role} order={order} form={form}/>
  </div>
 }

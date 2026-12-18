@@ -9,6 +9,7 @@ from ..auth.session import allowed, user
 from ..core.common import digest, now, require, uid
 from ..database.db import engine, run
 from ..evidence.intake import attach, intake
+from ..logistics import bundles
 from ..pricing.quotes import invalidate, permissions, process
 from ..procurement.stock import supply
 from ..trade import rules
@@ -16,6 +17,8 @@ from .repository import workspace
 
 
 def apply(db, actor, oid, action, body, state):
+    if action in bundles.permissions:
+        return bundles.process(db, actor, oid, action, body, state)
     if action in rules.permissions:
         return rules.process(db, actor, oid, action, body, state)
     invalidate(state, action)

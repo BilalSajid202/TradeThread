@@ -52,3 +52,7 @@ Use separate browser profiles or sign out between roles. Local accounts share th
 ## Route review
 
 After simulated acceptance, sialkot-zain previews an obligation against matching SKU, mode, named place and term. Use fictional references and ISO dates. A different reviewer (sialkot-hina) publishes the preview. Documentation links an existing source to the certificate and the reviewer verifies it. The validity check uses the later of today and the required date. Questions use exact reviewed wording only. Unknown or conflicting answers are routed to a reviewer. Source search does not execute file instructions. No live clearance is provided.
+
+## Shipment rehearsal
+
+Documentation can plan A with 600 invoiced and packed pieces and B with 400, using capacity 20. Enter a booking, dates, total weights and recipient. Check each pack against the current certificates. A manager reviews the PDFs and simulates release. Record a fictional presentation, then amend the same shipment ID before dispatch. Recheck and approve again. Both hashes and the earlier PDF remain in the bundle history. All PDFs are marked synthetic. No external release is possible.
