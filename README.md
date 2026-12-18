@@ -31,6 +31,8 @@ Open http://127.0.0.1:3000 in two independent browser profiles. Use sialkot-sara
 
 ## Verify
 
+Use the [independent acceptance suite](acceptance/README.md) to verify the built HTTPS staging deployment, including the PostgreSQL restore drill. The commands below exercise the development stack.
+
 Run `node --test discovery/impact.test.js` and `.venv\Scripts\python.exe -m pytest -q`. With both servers running, use `cd web`, `npx.cmd tsc --noEmit` and `npx.cmd playwright test`. Browser tests use Edge on Windows and Playwright Chromium on Linux.
 
 The application uses Next.js, TypeScript, FastAPI and SQLAlchemy. Local SQLite and staging PostgreSQL share versioned migrations. The server enforces permissions and version checks in the write path. No agent framework is required for these deterministic operations.

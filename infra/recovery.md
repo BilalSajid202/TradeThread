@@ -10,10 +10,10 @@ Keep all data synthetic. The automated SQLite copy test verifies integrity, revi
 ## Outstanding pilot evidence
 
 - N01 and N02 require a 30-minute representative load run and 200 screen timings. The two-browser smoke test checks propagation only.
-- N03 needs scanner configuration and timed five-page OCR samples.
+- N03 has local Defender and OCR checks. Timed representative five-page samples are still pending.
 - N04 needs monitored availability, delivery retries and a worker restart drill.
-- N05 needs managed backups and a timed independent PostgreSQL restore.
-- N06 and N07 require MFA, managed identity, encryption, privacy review, retention tests and permission sign-off.
+- N05 has a [local PostgreSQL restore drill](../acceptance/README.md). Managed backup retention, independent operator sign-off and a full timed recovery exercise are still pending.
+- N06 and N07 have local MFA and HTTPS checks. Managed identity, independent verification of encrypted storage, privacy review, retention tests and permission sign-off are pending.
 - N08 and N09 need user sessions, keyboard and screen reader checks.
 - N10 needs reconciliation of every pilot file and its chain of approvals. The current tests cover synthetic corrected releases.
 
