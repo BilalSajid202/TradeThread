@@ -2,8 +2,8 @@ from uuid import uuid4
 
 from fastapi.testclient import TestClient
 
-from api.db import engine, migrate, run
-from api.main import app
+from backend.src.database.db import engine, migrate, run
+from backend.src.main import app
 
 migrate()
 migrate()

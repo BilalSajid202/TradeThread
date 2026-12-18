@@ -18,13 +18,15 @@ def run(db, sql, **params):
 
 def migrate():
     with engine.begin() as db:
+        if db.dialect.name == "sqlite":
+            db.exec_driver_sql("BEGIN IMMEDIATE")
         run(db, "CREATE TABLE IF NOT EXISTS migrations(name TEXT PRIMARY KEY)")
         for path in sorted(Path(__file__).with_name("migrations").glob("*.sql")):
             if run(
                 db, "SELECT name FROM migrations WHERE name=:name", name=path.name
             ).first():
                 continue
-            for statement in path.read_text().split(";"):
+            for statement in path.read_text(encoding="utf-8-sig").split(";"):
                 if statement.strip():
                     run(db, statement)
             run(db, "INSERT INTO migrations VALUES (:name)", name=path.name)

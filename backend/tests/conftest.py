@@ -10,7 +10,7 @@ os.environ["DATABASE_URL"] = os.getenv(
 
 
 def pytest_sessionfinish(session, exitstatus):
-    from api.db import engine
+    from backend.src.database.db import engine
 
     engine.dispose()
     temp.cleanup()

@@ -10,9 +10,9 @@ Use Python 3.12 and Node 22. From the repository root in PowerShell run
 
 ```powershell
 py -3.12 -m venv .venv
-.venv\Scripts\python.exe -m pip install -r requirements.txt
-.venv\Scripts\python.exe -m api.db
-.venv\Scripts\python.exe -m uvicorn api.main:app
+.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
+.venv\Scripts\python.exe -m backend.src.database.db
+.venv\Scripts\python.exe -m uvicorn backend.src.main:app
 ```
 
 In a second terminal run
@@ -29,3 +29,18 @@ Open http://127.0.0.1:3000 in two independent browser profiles. Use sialkot-sara
 Run `node --test discovery/impact.test.js` and `.venv\Scripts\python.exe -m pytest -q`. With both servers running, use `cd web`, `npx.cmd tsc --noEmit` and `npx.cmd playwright test`. Browser tests use Edge on Windows and Playwright Chromium on Linux.
 
 The application uses Next.js, TypeScript, FastAPI and SQLAlchemy. Local SQLite and staging PostgreSQL share versioned migrations. The server enforces permissions and version checks in the write path. No agent framework is required for these deterministic operations.
+
+
+## Project layout
+
+- backend/src/main.py assembles FastAPI routers.
+- backend/src/auth and audit enforce member access and record actions.
+- backend/src/orders contains the HTTP routes, read repository and transactional command handler.
+- backend/src/evidence handles uploads and proposal decisions. worker/extract.py parses synthetic documents locally.
+- backend/src/procurement handles supplier snapshots, reservations, releases and fulfilment.
+- backend/src/database holds connection setup and ordered SQL migrations.
+- backend/src/notifications streams committed changes. backend/src/finance controls invoice reads.
+- backend/tests contains isolated fixtures and API acceptance checks.
+- web/app contains the Next.js workspace. web/smoke.spec.ts exercises two independent browser sessions.
+
+Use sialkot-noor for procurement. Local imports accept synthetic PDF, PNG, JPEG, EML and XLSX. Tesseract must be on PATH for OCR. Without it, transcribe images through Manual field. Scanned PDF support currently reads the first embedded image on a textless page. File processing runs inline. Unscanned uploads are disabled on staging. Do not use untrusted files. AI, external sends and live operations remain disabled.

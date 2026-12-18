@@ -1,4 +1,5 @@
-'use client'
+﻿'use client'
+import {Actions} from './Actions'
 import {useEffect,useState} from 'react'
 type User={id:string,role:string}
 export type Order={id:string,buyer:string,stage:string,version:number,note:string,sources:{id:string,text:string,hash:string,author:string}[]}
@@ -65,6 +66,20 @@ export default function Home(){
     <h3>Source evidence</h3>{current.sources.map(s=><blockquote key={s.id}>{s.text}<small>{s.author} · SHA-256 {s.hash}</small></blockquote>)}
     <button onClick={()=>attempt(async()=>{show(await api('orders/'+current.id+'/history'));report('')})}>View history</button>
     {history.map(h=><details key={h.version}><summary>v{h.version} · {h.creator} · {h.created}</summary><pre>{JSON.stringify(JSON.parse(h.payload),null,2)}</pre></details>)}
+    <Actions key={current.id} order={current} role={user.role} save={(action,data)=>attempt(async()=>{
+      const path='orders/'+current.id+'/'+action
+      let saved:Order
+      if(action==='files'){
+        data.set('version',String(current.version))
+        const res=await fetch('/api/v1/'+path,{method:'POST',body:data,headers:{'Idempotency-Key':crypto.randomUUID()}})
+        if(!res.ok)throw Error((await res.json()).detail)
+        saved=await res.json()
+      }else{
+        saved=await api(path,{...Object.fromEntries(data),version:current.version,confirmed:data.get('confirmed')==='yes'})
+      }
+      setOrders(old=>old.map(o=>o.id===saved.id?saved:o));show([]);report('Saved revision '+saved.version)
+    })}/>
     </section>}</div></>}
     </main></>
 }
+
