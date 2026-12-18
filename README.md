@@ -66,3 +66,7 @@ See [recovery and pending launch evidence](infra/recovery.md). The current slice
 ## Shadow rehearsal
 
 The [training and reconciliation guide](infra/shadow.md) covers role handoffs and the read-only ledger comparator. Run `python -m pytest backend/tests/test_shadow.py -q` in the project environment to exercise ten synthetic splits, booking corrections and partial payments. Approved historical replays and written acceptance are pending.
+
+## Observation
+
+The [pilot comparison guide](infra/pilot.md) and [blank cohort template](templates/cohorts.csv) support a future supervised pilot. There are no measured customer outcomes. Subsequent spreadsheet mappings and bilingual clause review remain gated on sample approval and reviewer availability.
