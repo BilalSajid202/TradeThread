@@ -36,7 +36,8 @@ export function Trade({ role, order: o, form }: PanelProps) {
           <h3>Route checklist</h3>
           {!rules.length && <p>Unassessed · Release blocked</p>}
           {rules.map((i: any) => (
-            <p key={i.id}>
+            <p key={i.id ?? i.sku}>
+              {i.sku} · {i.id}
               {i.rule.name} · {i.valid ? "Verified" : "Blocked"}
               <small>
                 {i.rule.locator} · Required through {i.rule.required_until}
@@ -46,6 +47,9 @@ export function Trade({ role, order: o, form }: PanelProps) {
           {role === "Documentation" && (
             <>
               {form("Preview rule", "preview-rule", [
+                ...(o.products
+                  ? [["sku", Object.keys(o.products)] as [string, string[]]]
+                  : []),
                 "name",
                 "jurisdiction",
                 "event",
@@ -58,7 +62,10 @@ export function Trade({ role, order: o, form }: PanelProps) {
               ])}
               {!!rules.length &&
                 form("Certificate", "certificate", [
-                  ["rule", rules.map((i: any) => i.id)],
+                  [
+                    "rule",
+                    rules.filter((i: any) => i.id).map((i: any) => i.id),
+                  ],
                   "issuer",
                   "reference",
                   "issued",
@@ -77,16 +84,16 @@ export function Trade({ role, order: o, form }: PanelProps) {
           {role === "Reviewer" &&
             !!rules.length &&
             form("Verify certificate", "verify-certificate", [
-              ["rule", rules.map((i: any) => i.id)],
+              ["rule", rules.filter((i: any) => i.id).map((i: any) => i.id)],
             ])}
           {role === "Reviewer" && !!rules.length && (
             <>
               {form("Withdraw edition", "withdraw-rule", [
-                ["rule", rules.map((i: any) => i.id)],
+                ["rule", rules.filter((i: any) => i.id).map((i: any) => i.id)],
                 "reason",
               ])}
               {form("Restore as new edition", "restore-rule", [
-                ["rule", rules.map((i: any) => i.id)],
+                ["rule", rules.filter((i: any) => i.id).map((i: any) => i.id)],
                 "reason",
               ])}
             </>

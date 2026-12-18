@@ -1,4 +1,5 @@
 ﻿"use client";
+import { ProductList, ProductInputs, type Products } from "./Products";
 import { Shipments } from "./Shipments";
 import { Settlement } from "./Settlement";
 import { Trade } from "./Trade";
@@ -20,6 +21,7 @@ type Workspace = Order & {
   fields?: Record<string, { value: string }>;
   clarification?: { text: string };
   availability?: number;
+  products?: Products;
 };
 type Field = string | [string, string[]];
 export type PanelProps = {
@@ -78,6 +80,13 @@ export function Actions({
               <small>{p.source}</small>
             </blockquote>
           )}
+          {order.products &&
+            (action === "accept" || action === "shipments") && (
+              <ProductInputs
+                lines={order.products}
+                packing={action === "shipments"}
+              />
+            )}
           {fields.map((field) => {
             const name = typeof field === "string" ? field : field[0];
             return (
@@ -201,12 +210,14 @@ export function Actions({
             "evidence",
             ["confirmed", ["no", "yes"]],
           ])}
-          {form("Stock movement", "reservations", [
-            ...stock,
-            ["kind", ["reserve", "release", "fulfil"]],
-          ])}
+          {!order.products &&
+            form("Stock movement", "reservations", [
+              ...stock,
+              ["kind", ["reserve", "release", "fulfil"]],
+            ])}
         </>
       )}
+      <ProductList order={order} role={role} form={form} />
       <Trade role={role} order={order} form={form} />
       <Shipments role={role} order={order} form={form} />
       <Settlement role={role} order={order} form={form} />

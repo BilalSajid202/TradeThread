@@ -11,7 +11,7 @@ def assess(state):
         tasks.append({"owner": owner, "reason": reason, "level": level, "due": due})
 
     case = state.get("amendment")
-    if case and case["canWithdraw"]:
+    if case and case["canWithdraw"] and "products" not in case:
         if case["shortage"] is None:
             task("Procurement", "Recheck available stock")
         elif case["shortage"] > 0:

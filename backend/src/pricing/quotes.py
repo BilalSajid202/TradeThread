@@ -1,16 +1,19 @@
 import json
 from datetime import date
+from decimal import Decimal
 
 from ..auth.session import allowed
 from ..core.common import digest, now, require, uid
 from ..database.db import run
 from ..documents.pdf import render
-from ..procurement.stock import supply
+from ..orders import products
 from ..trade.classification import classification, terms
 from .costing import calculate
 
 permissions = {
     "classification": "classify",
+    "product": "edit",
+    "remove-product": "edit",
     "scenarios": "price",
     "submit": "edit",
     "approve": "approve",
@@ -22,6 +25,8 @@ permissions = {
 def invalidate(state, action):
     quote = state.get("quote")
     if quote and action in {
+        "product",
+        "remove-product",
         "fields",
         "decisions",
         "sources",
@@ -50,18 +55,18 @@ def invalidate(state, action):
 def process(db, actor, oid, action, b, s):
     allowed(db, actor, permissions[action])
     today = date.fromisoformat(now()[:10])
+    if action in {"product", "remove-product"}:
+        return products.edit_line(s, b, actor, action)
     if action == "classification":
-        s["classification"] = classification(b, actor)
+        if "products" in s:
+            require(b["sku"] in s["products"], "Select an order SKU")
+            s["classifications"][b["sku"]] = classification(b, actor)
+        else:
+            s["classification"] = classification(b, actor)
         return
     if action == "scenarios":
         terms(b)
-        require(
-            s.get("classification", {}).get("reviewed"), "Classification unresolved"
-        )
-        require(
-            s.get("checks") and "quantity" in s.get("fields", {}),
-            "Review quantity and supplier first",
-        )
+        require(not s.get("agreement"), "Use an amendment for an accepted order")
         require(
             not any(
                 p["status"] == "pending"
@@ -70,16 +75,37 @@ def process(db, actor, oid, action, b, s):
             ),
             "Resolve pending commercial changes first",
         )
-        check = s["checks"][-1]
-        qty = s["fields"]["quantity"]["value"]
-        require(qty >= int(check["minimum"]), "Below minimum order")
-        cost = run(
-            db,
-            "SELECT unit_pkr FROM check_costs WHERE tenant=:tenant AND id=:key",
-            **actor,
-            key=check["id"],
-        ).scalar()
-        result = calculate([(qty, cost)], b, today)
+        if "products" in s:
+            lines, costs = products.plan(db, actor, s, today)
+            result = calculate(costs, b, today)
+            for line, total in zip(lines.values(), result["lines"], strict=True):
+                require(Decimal(total) > 0, "Zero-value product after rounding")
+                line["sale"] = total
+            extra = {"lines": lines}
+        else:
+            require(
+                s.get("classification", {}).get("reviewed"), "Classification unresolved"
+            )
+            require(
+                s.get("checks") and "quantity" in s.get("fields", {}),
+                "Review quantity and supplier first",
+            )
+            check = s["checks"][-1]
+            qty = s["fields"]["quantity"]["value"]
+            require(qty >= int(check["minimum"]), "Below minimum order")
+            cost = run(
+                db,
+                "SELECT unit_pkr FROM check_costs WHERE tenant=:tenant AND id=:key",
+                **actor,
+                key=check["id"],
+            ).scalar()
+            costs = [(qty, cost)]
+            result = calculate(costs, b, today)
+            extra = {
+                "quantity": qty,
+                "pool": check["pool"],
+                "supply_check": check["id"],
+            }
         key = uid()
         run(
             db,
@@ -88,7 +114,7 @@ def process(db, actor, oid, action, b, s):
             key=key,
             oid=oid,
             at=now(),
-            payload=json.dumps({"inputs": b, "unit_pkr": cost, "result": result}),
+            payload=json.dumps({"inputs": b, "costs": costs, "result": result}),
         )
         require(
             date.fromisoformat(b["expires"]) >= today and b["recipient"].strip(),
@@ -96,9 +122,7 @@ def process(db, actor, oid, action, b, s):
         )
         scenario = dict(
             id=key,
-            quantity=qty,
-            pool=check["pool"],
-            supply_check=check["id"],
+            **extra,
             sale=result["sale"],
             currency="USD",
             edition="2020",
@@ -125,7 +149,27 @@ def process(db, actor, oid, action, b, s):
         require(s.get("candidate"), "Calculate a fresh scenario")
         scenario = s["scenarios"][-1]
         require(scenario["id"] == s.pop("candidate"), "Outdated calculation")
-        fields = dict(buyer=s["buyer"], **scenario)
+        fields = {
+            k: scenario[k]
+            for k in (
+                "id",
+                "recipient",
+                "currency",
+                "sale",
+                "term",
+                "edition",
+                "mode",
+                "place",
+                "risk",
+                "responsibility",
+                "expires",
+            )
+        }
+        fields.update(buyer=s["buyer"])
+        if "lines" in scenario:
+            fields["Products"] = products.public_lines(scenario)
+        else:
+            fields["quantity"] = scenario["quantity"]
         docs = [
             render(db, actor, oid, title, fields)
             for title in ("Quotation", "Pro forma invoice")
@@ -145,26 +189,7 @@ def process(db, actor, oid, action, b, s):
     require(
         min(q["expires"], q["rate_until"]) >= today.isoformat(), "Quote or rate expired"
     )
-    latest = run(
-        db,
-        "SELECT id FROM check_costs WHERE tenant=:tenant AND pool=:pool ORDER BY created DESC LIMIT 1",
-        **actor,
-        pool=q["pool"],
-    ).scalar()
-    require(q["supply_check"] == latest, "Supplier check superseded", 409)
-    pool = run(
-        db,
-        "SELECT available,confirmed,expires FROM pools WHERE tenant=:tenant AND id=:pool",
-        **actor,
-        pool=q["pool"],
-    ).first()
-    require(
-        pool
-        and pool.confirmed
-        and pool.expires >= today.isoformat()
-        and pool.available >= q["quantity"],
-        "Recheck verified stock",
-    )
+    products.verify(db, actor, q, today)
     if action == "approve":
         require(
             q["status"] == "Submitted"
@@ -193,7 +218,7 @@ def process(db, actor, oid, action, b, s):
             "Issued quote and buyer evidence required",
         )
         po = {
-            "quantity": int(b["quantity"]),
+            **({} if "lines" in q else {"quantity": products.count(b["quantity"])}),
             "sale": b["sale"],
             "mode": b["mode"],
             "term": b["term"],
@@ -203,6 +228,25 @@ def process(db, actor, oid, action, b, s):
         s["differences"] = {
             k: {"offer": q[k], "buyer": v} for k, v in po.items() if q[k] != v
         }
+        if "lines" in q:
+            offered = {
+                sku: {k: line[k] for k in ("quantity", "sale", "unit")}
+                for sku, line in q["lines"].items()
+            }
+            received = {
+                sku: {
+                    "quantity": products.count(line["quantity"]),
+                    "unit": line["unit"],
+                    "sale": line["sale"],
+                }
+                for sku, line in b["lines"].items()
+            }
+            for sku in sorted(offered.keys() | received.keys()):
+                if offered.get(sku) != received.get(sku):
+                    s["differences"]["SKU " + sku] = {
+                        "offer": offered.get(sku),
+                        "buyer": received.get(sku),
+                    }
         if s["differences"]:
             s["review"] = {
                 "reason": "PO differs from offer",
@@ -211,23 +255,9 @@ def process(db, actor, oid, action, b, s):
             }
             return
         require(not s.get("agreement"), "Existing commitment requires an amendment")
-        supplier, sku, unit = json.loads(q["pool"])
         s["stage"] = "Confirmed"
-        supply(
-            db,
-            actor,
-            oid,
-            "reservations",
-            {
-                "supplier": supplier,
-                "sku": sku,
-                "unit": unit,
-                "quantity": q["quantity"],
-                "kind": "reserve",
-            },
-            s,
-            now(),
-        )
+        for part in products.allocations(q):
+            products.move(db, actor, oid, s, part, "reserve", part["quantity"])
         q.update(status="Accepted", evidence=b["evidence"], accepted=now())
         s["agreement"] = q.copy()
         s.pop("review", None)

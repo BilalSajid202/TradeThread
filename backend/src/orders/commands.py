@@ -57,6 +57,11 @@ def apply(db, actor, oid, action, body, state):
             actor,
             "supply" if action in {"supplier-checks", "reservations"} else "edit",
         )
+        if action == "reservations" and state.get("agreement", {}).get("lines"):
+            require(
+                False,
+                "Product reservations follow buyer acceptance and actual dispatch",
+            )
         if action in {"reservations", "supplier-checks"}:
             return supply(db, actor, oid, action, body, state, now())
         return intake(db, actor, oid, action, body, state, now())

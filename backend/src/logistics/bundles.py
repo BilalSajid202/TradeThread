@@ -5,6 +5,7 @@ from ..core.common import digest, now, require, uid
 from ..documents.pdf import render
 from ..procurement.stock import supply
 from ..trade.rules import checklist
+from .mixed import check_reservations, fulfil, prepare_multi
 from .packing import prepare
 
 permissions = {
@@ -24,13 +25,16 @@ def process(db, actor, oid, action, b, s):
     key = b["shipment"].strip()
     require(key, "Enter a shipment ID")
     item = shipments.get(key)
-    previous = sum(ship["invoice"] for ref, ship in shipments.items() if ref != key)
+    previous = [ship for ref, ship in shipments.items() if ref != key]
     if action == "shipments":
         require(
             not item or not item.get("dispatch"),
             "Dispatched shipment requires incident review",
         )
-        planned = prepare(b, q, previous)
+        if "lines" in q:
+            planned = prepare_multi(b, q, previous)
+        else:
+            planned = prepare(b, q, sum(ship["invoice"] for ship in previous))
         shipments[key] = dict(
             **planned,
             prepared=actor.id,
@@ -71,6 +75,8 @@ def process(db, actor, oid, action, b, s):
             s.setdefault("incidents", []).append(
                 {"shipment": key, "reason": "Dispatch without checked pack"}
             )
+        if "lines" in q:
+            return fulfil(db, actor, oid, s, key)
         supplier, sku, unit = json.loads(q["pool"])
         if s["reserved"].get(q["pool"], 0) >= item["packed"]:
             supply(
@@ -112,11 +118,14 @@ def process(db, actor, oid, action, b, s):
     require(
         not item.get("release") and not item.get("dispatch"), "Use a correction", 409
     )
-    require(
-        s["reserved"].get(q["pool"], 0)
-        >= sum(i["packed"] for i in shipments.values() if not i.get("dispatch")),
-        "Reservation shortfall",
-    )
+    if "lines" in q:
+        check_reservations(s)
+    else:
+        require(
+            s["reserved"].get(q["pool"], 0)
+            >= sum(i["packed"] for i in shipments.values() if not i.get("dispatch")),
+            "Reservation shortfall",
+        )
     dependency = digest(
         json.dumps(
             [q, rules, item["booking"], item["recipient"], item["cartons"]],
@@ -130,7 +139,11 @@ def process(db, actor, oid, action, b, s):
             "buyer": s["buyer"],
             "recipient": item["recipient"],
             "booking": item["booking"],
-            "quantity": item["invoice"],
+            **(
+                {"Products": item["lines"]}
+                if "lines" in q
+                else {"quantity": item["invoice"]}
+            ),
             "term": q["term"],
             "place": q["place"],
         }
@@ -145,9 +158,10 @@ def process(db, actor, oid, action, b, s):
                     "Packing list",
                     {
                         "cartons": len(item["cartons"]),
+                        **({"Packages": item["cartons"]} if "lines" in q else {}),
                         "net": item["net"],
                         "gross": item["gross"],
-                        "dimensions": item["dimensions"],
+                        "dimensions": item.get("dimensions", "See individual cartons"),
                     },
                 ),
                 (

@@ -8,18 +8,29 @@ export function Commercial({ role, order: o, form }: PanelProps) {
       {change && (
         <blockquote>
           <strong>Buyer request · {change.source}</strong>
-          <p>
-            {change.original} → {change.requested} pieces ·{" "}
-            {change.originalMode} → {change.mode}
-          </p>
-          <p>
-            At 20 pieces per carton (demo assumption) ·{" "}
-            {Math.ceil(change.original / 20)} →{" "}
-            {Math.ceil(change.requested / 20)} cartons
-          </p>
-          <p>Shortage at request · {change.shortage ?? "Recheck supplier"}</p>
-          {change.termConflict && (
-            <p role="alert">Sea-only term incompatible with air</p>
+          {change.products ? (
+            <p>
+              Review the buyer request against each SKU before changing the
+              agreement.
+            </p>
+          ) : (
+            <>
+              <p>
+                {change.original} → {change.requested} pieces ·{" "}
+                {change.originalMode} → {change.mode}
+              </p>
+              <p>
+                At 20 pieces per carton (demo assumption) ·{" "}
+                {Math.ceil(change.original / 20)} →{" "}
+                {Math.ceil(change.requested / 20)} cartons
+              </p>
+              <p>
+                Shortage at request · {change.shortage ?? "Recheck supplier"}
+              </p>
+              {change.termConflict && (
+                <p role="alert">Sea-only term incompatible with air</p>
+              )}
+            </>
           )}
           {role === "Sales" &&
             change.canWithdraw &&
@@ -29,12 +40,17 @@ export function Commercial({ role, order: o, form }: PanelProps) {
             ])}
         </blockquote>
       )}
-      <p>
-        Classification ·{" "}
-        {o.classification?.reviewed ? "Reviewed" : "Unresolved"}
-      </p>
+      {!o.products && (
+        <p>
+          Classification ·{" "}
+          {o.classification?.reviewed ? "Reviewed" : "Unresolved"}
+        </p>
+      )}
       {role === "Reviewer" &&
         form("Classification", "classification", [
+          ...(o.products
+            ? [["sku", Object.keys(o.products)] as [string, string[]]]
+            : []),
           "hs",
           "pct",
           "destination_code",
@@ -76,8 +92,11 @@ export function Commercial({ role, order: o, form }: PanelProps) {
       )}
       {o.scenarios?.map((s: any) => (
         <p key={s.id}>
-          v{s.revision} · USD {s.sale} · {s.quantity} pieces · {s.term}{" "}
-          {s.place} · {s.mode}
+          v{s.revision} · USD {s.sale} ·{" "}
+          {s.lines
+            ? Object.keys(s.lines).length + " products"
+            : s.quantity + " pieces"}{" "}
+          · {s.term} {s.place} · {s.mode}
         </p>
       ))}
       {role === "Sales" &&
@@ -110,7 +129,8 @@ export function Commercial({ role, order: o, form }: PanelProps) {
           {o.differences &&
             Object.entries(o.differences).map(([field, v]: [string, any]) => (
               <p key={field}>
-                {field} · Offer {v.offer} → Buyer {v.buyer}
+                {field} · Offer {JSON.stringify(v.offer)} → Buyer{" "}
+                {JSON.stringify(v.buyer)}
               </p>
             ))}
           {!q.stale &&
@@ -128,7 +148,7 @@ export function Commercial({ role, order: o, form }: PanelProps) {
             role === "Sales" &&
             q.status === "Issued" &&
             form("Compare purchase order and accept match", "accept", [
-              "quantity",
+              ...(q.lines ? [] : ["quantity"]),
               "sale",
               "currency",
               "mode",

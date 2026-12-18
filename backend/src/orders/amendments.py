@@ -11,6 +11,13 @@ def compare(db, actor, state, source, can_withdraw):
     }
     if not {"quantity", "mode"}.intersection(proposed):
         return
+    if "lines" in q:
+        state["amendment"] = {
+            "source": source,
+            "products": {sku: line["quantity"] for sku, line in q["lines"].items()},
+            "canWithdraw": can_withdraw,
+        }
+        return
     qty = int(str(proposed.get("quantity", q["quantity"])).replace(",", ""))
     mode = proposed.get("mode", q["mode"]).title()
     row = run(

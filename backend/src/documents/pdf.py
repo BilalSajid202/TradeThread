@@ -3,8 +3,15 @@ import hashlib
 from io import BytesIO
 from xml.sax.saxutils import escape
 
+from reportlab.lib import colors
 from reportlab.lib.styles import getSampleStyleSheet
-from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer
+from reportlab.platypus import (
+    LongTable,
+    Paragraph,
+    SimpleDocTemplate,
+    Spacer,
+    TableStyle,
+)
 
 from ..core.common import now, uid
 from ..database.db import run
@@ -22,6 +29,31 @@ def render(db, actor, oid, kind, fields):
 
     content = [Paragraph(escape(kind), styles["Title"])]
     for label, value in fields.items():
+        if label in {"Products", "Packages"}:
+            columns = list(next(iter(value.values())))
+            rows = [[label, *[c.title() for c in columns]]]
+            for code, record in value.items():
+                row = [code, *[record[c] for c in columns]]
+                rows.append(
+                    [Paragraph(escape(str(cell)), styles["BodyText"]) for cell in row]
+                )
+            table = LongTable(
+                rows,
+                colWidths=[440 / len(rows[0])] * len(rows[0]),
+                repeatRows=1,
+                splitInRow=1,
+            )
+            table.setStyle(
+                TableStyle(
+                    [
+                        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#d6eee8")),
+                        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                        ("LINEBELOW", (0, 0), (-1, -1), 0.5, colors.lightgrey),
+                    ]
+                )
+            )
+            content.extend([table, Spacer(1, 12)])
+            continue
         content.extend(
             [
                 Paragraph(escape(str(label)), styles["Heading3"]),

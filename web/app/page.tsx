@@ -1,4 +1,5 @@
 ﻿"use client";
+import { productData } from "./Products";
 import { Collections } from "./Settlement";
 import { Actions } from "./Actions";
 import { useEffect, useState } from "react";
@@ -341,7 +342,7 @@ export default function Home() {
                           saved = await res.json();
                         } else {
                           saved = await api(path, {
-                            ...Object.fromEntries(data),
+                            ...productData(data),
                             version: current.version,
                             confirmed: data.get("confirmed") === "yes",
                           });

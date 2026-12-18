@@ -5,6 +5,7 @@ from ..auth.session import allowed
 from ..core.common import now, require, uid
 from ..database.db import run
 from ..documents.pdf import render
+from ..orders.products import public_lines
 
 permissions = {
     "withdraw-rule": "classify",
@@ -18,14 +19,32 @@ permissions = {
 }
 
 
-def scope(s):
+def scopes(s):
     q = s.get("agreement")
     if not q:
-        return None
-    return json.dumps([json.loads(q["pool"])[1], q["mode"], q["place"], q["term"]])
+        return {}
+    skus = q["lines"].keys() if "lines" in q else [json.loads(q["pool"])[1]]
+    return {sku: json.dumps([sku, q["mode"], q["place"], q["term"]]) for sku in skus}
 
 
 def checklist(db, actor, s, required=None):
+    result = []
+    for sku, lane in scopes(s).items():
+        rows = for_scope(db, actor, s, lane, required)
+        if not rows and "lines" in s["agreement"]:
+            rows = [
+                {
+                    "id": None,
+                    "current": False,
+                    "valid": False,
+                    "rule": {"name": "Review required"},
+                }
+            ]
+        result.extend(dict(**row, sku=sku) for row in rows)
+    return result
+
+
+def for_scope(db, actor, s, lane, required):
     items = []
     today = now()[:10]
     editions = {}
@@ -33,7 +52,7 @@ def checklist(db, actor, s, required=None):
         db,
         "SELECT id,payload FROM rule_editions WHERE tenant=:tenant AND scope=:scope ORDER BY created,id",
         **actor,
-        scope=scope(s),
+        scope=lane,
     ):
         rule = json.loads(row.payload)
         if rule["effective"] <= today:
@@ -83,7 +102,9 @@ def process(db, actor, oid, action, b, s):
             }
             s.setdefault("questions", {})[query] = "Reviewer"
         return
-    lane = scope(s)
+    lanes = scopes(s)
+    sku = b.get("sku") or s.get("preview", {}).get("sku") or next(iter(lanes), None)
+    lane = lanes.get(sku)
     require(lane, "A confirmed agreement is required")
     if action in {"withdraw-rule", "restore-rule"}:
         current = next(
@@ -93,6 +114,8 @@ def process(db, actor, oid, action, b, s):
             current and b["reason"].strip(),
             "Select current edition and record a reason",
         )
+        require(current["id"], "Select a published edition")
+        lane = lanes[current["sku"]]
         rule = current["rule"].copy()
         rule.update(
             previous=current["id"],
@@ -133,10 +156,11 @@ def process(db, actor, oid, action, b, s):
                 "SELECT o.id,r.payload FROM orders o JOIN revisions r ON o.id=r.id AND o.tenant=r.tenant AND o.version=r.version WHERE o.tenant=:tenant",
                 **actor,
             )
-            if scope(json.loads(r.payload)) == lane
+            if lane in scopes(json.loads(r.payload)).values()
         ]
         s["preview"] = {
             "rule": rule,
+            "sku": sku,
             "orders": affected,
             "author": actor.id,
             "scope": lane,
@@ -162,7 +186,11 @@ def process(db, actor, oid, action, b, s):
         q = s["agreement"]
         fields = {
             "buyer": s["buyer"],
-            "quantity": q["quantity"],
+            **(
+                {"Products": public_lines(q)}
+                if "lines" in q
+                else {"quantity": q["quantity"]}
+            ),
             "reference": q["id"],
             "term": q["term"],
             "place": q["place"],

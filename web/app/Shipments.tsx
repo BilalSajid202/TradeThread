@@ -15,13 +15,20 @@ export function Shipments({ role, order: o, form }: PanelProps) {
             {item.carrier} · {item.booking} · {item.departure}
           </p>
           <p>
-            {item.packed} pieces in {Object.keys(item.cartons).length} cartons ·
-            USD {item.total}
+            {item.lines
+              ? Object.entries(item.lines)
+                  .map(
+                    ([sku, line]: [string, any]) =>
+                      sku + " × " + line.packed + " " + line.unit,
+                  )
+                  .join(", ")
+              : item.packed + " pieces"}{" "}
+            in {Object.keys(item.cartons).length} cartons · USD {item.total}
           </p>
           {item.findings.map((f: any) => (
-            <p role="alert" key={f.owner}>
-              {f.owner} · Invoice {f.invoice} vs packing list {f.packing_list} ·
-              Difference {f.difference}
+            <p role="alert" key={f.sku ?? f.owner}>
+              {f.owner} · {f.sku} Invoice {f.invoice} vs packing list{" "}
+              {f.packing_list} · Difference {f.difference}
             </p>
           ))}
           {item.correction && <small>Correction of {item.correction}</small>}
@@ -53,12 +60,16 @@ export function Shipments({ role, order: o, form }: PanelProps) {
           </small>
           {form("Plan or correct shipment", "shipments", [
             "shipment",
-            "invoice",
-            "packed",
-            "capacity",
-            "gross",
-            "net",
-            "dimensions",
+            ...(o.products
+              ? []
+              : [
+                  "invoice",
+                  "packed",
+                  "capacity",
+                  "gross",
+                  "net",
+                  "dimensions",
+                ]),
             "carrier",
             "booking",
             "cutoff",

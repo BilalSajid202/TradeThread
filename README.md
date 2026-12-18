@@ -61,7 +61,7 @@ Documentation can plan A with 600 invoiced and packed pieces and B with 400, usi
 
 Finance records a shipment invoice, adds a synthetic USD receipt and allocates it using the receipt ID. Reversing an allocation restores both the invoice balance and unapplied funds. Closure requires reconciled totals, full dispatch, current presentations and no outstanding disputes or unused funds. Refresh Overdue collections to display the current total and export the filtered CSV. Rule withdrawal creates a new edition and blocks releases until renewed review.
 
-See [recovery and pending launch evidence](infra/recovery.md). The current slice models a single product and USD agreement per order. Multi-line and mixed-SKU workflows, full regulatory validation, automated malware scanning, production authentication and live deployment are incomplete. Keep every example synthetic.
+See [recovery and pending launch evidence](infra/recovery.md). The order workspace supports multiple products in one USD agreement. Full regulatory validation and live use remain pending. Keep every example synthetic.
 
 ## Shadow rehearsal
 
@@ -70,3 +70,10 @@ The [training and reconciliation guide](infra/shadow.md) covers role handoffs an
 ## Observation
 
 The [pilot comparison guide](infra/pilot.md) and [blank cohort template](templates/cohorts.csv) support a future supervised pilot. There are no measured customer outcomes. Subsequent spreadsheet mappings and bilingual clause review remain gated on sample approval and reviewer availability.
+## Product lines and mixed cartons
+
+Sales adds a line per SKU, including specification, positive whole units and the original source. Resolve extracted proposals separately. Use distinct SKU codes for variants. Procurement records matching supplier, SKU and unit snapshots. Finance allocates shared costs by cost weight. Supply is consumed in check insertion order, using the latest check per supplier pool and skipping lots below the minimum. Review allocations before committing, especially where supplier minimums constrain the choice.
+
+Review classification and publish route evidence for every SKU. Match each purchase order quantity, unit and USD line total. A discrepancy preserves the offer and prevents any reservation. Acceptance reserves all matched lots in one transaction. An accepted order is immutable. New requests are held for review.
+
+For shipments, enter the invoiced quantity for each SKU and the contents, dimensions and weights of each carton. Zero omits a product from that shipment. Mixed cartons count once. Split invoices allocate rounding remainders on the final shipment per SKU. Quantities remain in the approved units. The system never converts units implicitly.
